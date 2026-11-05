@@ -1,28 +1,10 @@
 # Go
 
+[Using generated libraries](Using-generated-libraries) · [Generate this library](Generating-Go)
+
 Arvalez generates a Go module using `net/http`, with typed models, named operation inputs, and separate decoded and raw methods. This guide uses the downloadable [Widgets example API](Example-API). Generated SDKs declare Go 1.22; Terraform adapter modules require Go 1.24+.
 
-## Generate and use the module
-
-Create `arvalez.toml`:
-
-```toml
-[target.go]
-module_path = "example.com/widgets"
-
-[target.go.package]
-name = "widgets"
-version = "1.0.0"
-
-[target.go.output]
-group_by_tag = false
-```
-
-```bash
-arvalez-cli generate-go --openapi openapi.json --config arvalez.toml --output-directory generated/go-client
-```
-
-The generated files are `go.mod`, `models.go`, `params.go`, `client.go`, `utils.go`, and a README. `params.go` contains operation input structs; `models.go` contains request and response schemas.
+## Install and use
 
 For local development, add the SDK and your existing application module to a workspace from their common parent directory:
 
@@ -30,7 +12,7 @@ For local development, add the SDK and your existing application module to a wor
 go work init ./app ./generated/go-client
 ```
 
-If a workspace already exists, use `go work use ./generated/go-client`. For a published SDK, configure its real repository module path and add the released version to your application with `go get`. Go modules at major version 2 or later need the matching `/v2`, `/v3`, etc. suffix. The generator's own version does not set your SDK's release version.
+If a workspace already exists, use `go work use ./generated/go-client`. For a published SDK, use its repository module path and add the released version to your application with `go get`. Go modules at major version 2 or later need the matching `/v2`, `/v3`, etc. suffix. The generator's own version does not set your SDK's release version.
 
 ## Create a client, authenticate, and set deadlines
 
@@ -142,12 +124,9 @@ Raw methods do not convert HTTP error statuses into `APIError`; the caller check
 
 With `schema`, required nullable fields use `Nullable[T]`; optional nullable fields use `*Nullable[T]`. For a populated nullable value, `Valid` indicates a non-null value and `Value` contains it. The three-state request representation does not guarantee that decoding preserves the distinction between an absent optional nullable property and JSON null.
 
-For an API that always includes every response property, add:
 
-```toml
-[target.go.models]
-response_fields = "always_present"
-```
+
+Your library maintainer can select the `always_present` response policy at generation time. The following behavior applies when that policy is enabled.
 
 For the example, `Widget.Nickname` becomes `*string`; `Active` and `Count` become plain values, and `Tags` remains `[]string`. Affected fields have no `omitempty` and no `WithoutX()` setter. Nullable scalars, enums, objects, and fixed-size arrays use pointers; slices, maps, binary, and `any` use their native nil-capable types. Recursive objects retain necessary indirection.
 
@@ -155,20 +134,21 @@ For the example, `Widget.Nickname` becomes `*string`; `Active` and `Count` becom
 
 ## Tag grouping and pagination
 
-Setting `group_by_tag = true` in `[target.go.output]` moves tagged operations onto services, such as `client.Widgets.GetWidget(...)`. Untagged operations remain on the root client; only the first tag is used.
+A library generated with tag grouping exposes operations on services, such as `client.Widgets.GetWidget(...)`. Untagged operations remain on the root client; only the first tag is used.
 
-There is no automatic paginator. For the example's zero-based, empty-page-terminates contract:
+When the library was generated with pagination configured (Arvalez 2.5.0+), use the generated helpers:
 
 ```go
-for page := int64(0); ; page++ {
-    items, err := client.ListWidgets(ctx, (&sdk.ListWidgetsParams{}).WithPage(page).WithLimit(50))
-    if err != nil { return err }
-    if len(items) == 0 { break }
-    // Process items here.
+p := client.ListWidgetsPaginator(ctx, (&sdk.ListWidgetsParams{}).WithLimit(50))
+for p.Next() {
+    for _, widget := range p.Items() { fmt.Println(widget.ID) }
 }
+if err := p.Err(); err != nil { return err }
+
+items, err := client.ListWidgetsCollect(ctx, nil)
 ```
 
-Retries and rate-limit handling belong in your application or transport. Only retry operations when their server-side semantics make that safe.
+The paginator manages the configured starting page and termination rule. Page size is optional; the configured default applies when omitted, and exceeding the maximum fails before a request. Single-page methods remain available. See [using pagination](Pagination) for cancellation, errors, and all strategies. Retries and rate-limit handling remain application responsibilities.
 
 ## Test without a live API
 
@@ -191,8 +171,6 @@ func TestGetWidget(t *testing.T) {
 
 This fixture uses the default schema policy. If you enable `always_present`, make fixtures reflect the full server contract even though Go tolerates missing properties.
 
-## Customization and related guides
+## Library generation
 
-Use `[target.go].template_dir` or `--template-dir` for selective overrides. For example, `partials/model_struct.go.tera` controls model structs, while `partials/input_setters.go.tera` controls setters. Keep overridden templates aligned with the installed generator version.
-
-See [Template overrides](Templates), [Response model policies](Response-model-policies), and the [Arvalez 2 migration guide](https://github.com/Sygmei/arvalez/blob/main/MIGRATION.md). [Terraform adapters](Terraform-adapters) are a separate module; regenerate SDKs and adapters together after changing model policy. The SDK itself has no Terraform dependency.
+For configuration and template customization, see [generating Go libraries](Generating-Go).

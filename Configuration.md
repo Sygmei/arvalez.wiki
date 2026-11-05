@@ -1,5 +1,7 @@
 # Configuration
 
+[Generating libraries](Generating-libraries)
+
 Generators read optional settings from `arvalez.toml`. Use `--config PATH` to choose a different file.
 
 ```toml
@@ -80,3 +82,7 @@ The aggregate command includes Go, Python, TypeScript, and Nushell by default. T
 ## Model policies
 
 See [Response model policies](Response-model-policies) for `response_fields`, per-model overrides, and request/response type splitting. Terraform adapter settings are documented in [Terraform adapters](Terraform-adapters).
+
+## Pagination
+
+Use `[common.pagination]` for page, offset, or cursor defaults and `[common.pagination.operations.<operationId>]` for route overrides. Starting positions, default and maximum page sizes, JSON Pointer item paths, and completion rules are shared by every client target. See [pagination configuration](Pagination-configuration).

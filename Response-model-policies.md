@@ -1,5 +1,7 @@
 # Response model policies
 
+[Generating libraries](Generating-libraries)
+
 For services that return every declared response property (using JSON `null`
 where appropriate), enable a response-only model policy:
 

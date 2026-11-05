@@ -1,5 +1,7 @@
 # Development
 
+[Generating libraries](Generating-libraries)
+
 ## Workspace
 
 Arvalez imports OpenAPI into a shared typed IR and prepares it separately for each generator.
@@ -71,3 +73,7 @@ pre-commit install
 ```
 
 The `pre-commit` config keeps internal workspace dependency versions aligned with the workspace version and regenerates `Cargo.lock` whenever Cargo manifests are part of the commit.
+
+## Cross-language pagination checks
+
+`cargo test --workspace --locked` includes generation and runtime checks for pagination. Install Go, Node and TypeScript (`tsc`), Nushell, and Python with HTTPX and Pydantic 2. Set `ARVALEZ_TEST_PYTHON` to that Python executable and `ARVALEZ_REQUIRE_PAGINATION_RUNTIMES=1` to require every runtime instead of skipping unavailable tools. Tests cover flat and grouped clients, all strategies, starting positions, size limits, termination, request propagation, cancellation, and failure cases.

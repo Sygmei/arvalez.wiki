@@ -1,33 +1,20 @@
 # Python
 
+[Using generated libraries](Using-generated-libraries) · [Generate this library](Generating-Python)
+
 Arvalez generates Pydantic models and synchronous and asynchronous `httpx` clients. Decoded methods validate responses against their generated types. This guide uses the [Widgets example API](Example-API). Generated packages require Python 3.11+, Pydantic 2.7+, and httpx 0.27+.
 
-## Generate and install
+## Install and use
 
-Create `arvalez.toml`:
-
-```toml
-[target.python]
-keyword_only = true
-
-[target.python.package]
-name = "widgets_client"
-version = "1.0.0"
-
-[target.python.output]
-group_by_tag = false
-```
+Install the package supplied by your library maintainer. For a local generated checkout:
 
 ```bash
-arvalez-cli generate-python --openapi openapi.json --config arvalez.toml --output-directory generated/python-client
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ./generated/python-client
 ```
 
-The activation command above is for POSIX shells; use your environment's activation command on Windows. The generated package uses a `src` layout and includes `pyproject.toml`, `client.py`, `models.py`, `utils.py`, public exports, and a `py.typed` marker.
-
-`name = "widgets_client"` controls the import package; distribution metadata uses a hyphenated name. Without `keyword_only = true`, operation parameters are positional by default. The named calls below work with either setting.
+Use the activation command appropriate to your shell. The examples import `widgets_client`; use your library’s actual package name.
 
 ## Synchronous client and transport ownership
 
@@ -152,12 +139,9 @@ You can replace HTTP error handling via the constructor's `on_error` or per-call
 
 ## Required nullable responses
 
-For a server that always includes all response fields:
 
-```toml
-[target.python.models]
-response_fields = "always_present"
-```
+
+Your library maintainer can select the `always_present` response policy at generation time. The following behavior applies when that policy is enabled.
 
 In the example, `Widget.nickname` becomes required `str | None`; `active`, `count`, and `tags` become required non-nullable fields. Source defaults are suppressed on affected response fields. Explicit `nickname=None` is valid; omitting `nickname` fails validation. A declared default does not satisfy the new requiredness.
 
@@ -165,22 +149,25 @@ In the example, `Widget.nickname` becomes required `str | None`; `active`, `coun
 
 ## Tags and pagination
 
-Set `group_by_tag = true` in `[target.python.output]` to call the example through `client.widgets.get_widget(widget_id="abc")`. The first tag is used; untagged operations stay on the root client.
+For a library generated with tag grouping, call the example through `client.widgets.get_widget(widget_id="abc")`. The first tag is used; untagged operations stay on the root client.
 
-Pagination remains application code. For the example contract:
+When the library was generated with pagination configured (Arvalez 2.5.0+), use the generated helpers:
 
 ```python
-page = 0
-while True:
-    items = client.list_widgets(page=page, limit=50)
-    if not items:
-        break
-    for item in items:
-        print(item.id)
-    page += 1
+# SyncApiClient
+for page in client.list_widgets_paginator(limit=50):
+    for widget in page:
+        print(widget.id)
+items = client.list_widgets_collect(limit=50)
+
+# AsyncApiClient / ApiClient
+async for page in client.list_widgets_paginator(limit=50):
+    for widget in page:
+        print(widget.id)
+items = await client.list_widgets_collect(limit=50)
 ```
 
-For the async client, await each page request. Implement token-based pagination or rate-limit handling according to the server's own contract.
+The paginator manages the configured starting page and termination rule. Page size is optional; the configured default applies when omitted, and exceeding the maximum fails before a request. Single-page methods remain available. See [using pagination](Pagination) for cancellation, errors, and all strategies. Retries and rate-limit handling remain application responsibilities.
 
 ## Test without network access
 
@@ -203,8 +190,6 @@ with httpx.Client(base_url="https://api.example.com", transport=httpx.MockTransp
 
 Use the same mock transport with `httpx.AsyncClient` to test async operations. This payload assumes `schema`; when opting into `always_present`, supply every declared response property in valid fixtures and test that missing fields raise `ValidationError`.
 
-## Customization and choosing a Python target
+## Library generation
 
-Use `[target.python].template_dir` or `--template-dir` for selected overrides. Relevant files include `partials/client_method.py.tera`, `partials/model.py.tera`, and `root/pyproject.toml.tera`; see [Template overrides](Templates) for exact paths.
-
-Choose [PythonMini](PythonMini) when you want a smaller synchronous client with raw decoded JSON and explicit model validation. Choose this target for async support, typed decoded responses, per-call request options, and raw response methods. Generated package versions are controlled by your configuration or `--output-version`, separately from the CLI release.
+For configuration and template customization, see [generating Python libraries](Generating-Python).

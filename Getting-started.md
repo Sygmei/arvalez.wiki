@@ -1,5 +1,7 @@
 # Getting started
 
+[Generating libraries](Generating-libraries)
+
 ## Install
 
 Install the CLI from crates.io:
@@ -26,13 +28,13 @@ arvalez-cli generate-nushell --openapi openapi.json --output-directory generated
 arvalez-cli generate-python-mini --openapi openapi.json --output-directory generated/python-mini-client
 ```
 
-See [Configuration](Configuration) for package names, Go module paths, grouping, output versions, and target defaults. See [Terraform adapters](Terraform-adapters) to generate a separate provider-facing Go module.
+See [Configuration](Configuration) for package names, Go module paths, grouping, output versions, and target defaults. See [Terraform adapters](Generating-Terraform-adapters) to generate a separate provider-facing Go module.
 
 To run from a source checkout, replace `arvalez-cli` with `cargo run -p arvalez-cli --`.
 
 ## Choose your language
 
-See [Language guides](Languages) for target-specific configuration and client examples: [Go](Go), [TypeScript](TypeScript), [Python](Python), [PythonMini](PythonMini), and [Nushell](Nushell). [Terraform adapters](Terraform-adapters) integrate a Go SDK with Terraform Plugin Framework.
+See [Language guides](Languages) for target-specific configuration and client examples: [Go](Generating-Go), [TypeScript](Generating-TypeScript), [Python](Generating-Python), [PythonMini](Generating-PythonMini), and [Nushell](Generating-Nushell). [Terraform adapters](Generating-Terraform-adapters) integrate a Go SDK with Terraform Plugin Framework.
 
 When upgrading older generated clients, follow the [Arvalez 2 migration guide](https://github.com/Sygmei/arvalez/blob/main/MIGRATION.md).
 
@@ -41,7 +43,7 @@ When upgrading older generated clients, follow the [Arvalez 2 migration guide](h
 Run the published image with your project directory mounted:
 
 ```bash
-docker run --rm -v "$PWD:/work" -w /work arvalez/cli:2.4.0 generate --openapi openapi.json --output-directory generated
+docker run --rm -v "$PWD:/work" -w /work arvalez/cli:2.5.0 generate --openapi openapi.json --output-directory generated
 ```
 
 Use a version tag for reproducible generation, or `latest` to use the latest release. To build the image locally:

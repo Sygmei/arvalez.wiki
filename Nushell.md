@@ -1,35 +1,10 @@
 # Nushell
 
+[Using generated libraries](Using-generated-libraries) · [Generate this library](Generating-Nushell)
+
 Arvalez generates Nushell commands for HTTP operations and constructors for model records. There is no separate client object: import the module, call commands, and work with returned records and tables in pipelines. This guide uses the [Widgets example API](Example-API).
 
-## Generate and load the module
-
-Create `arvalez.toml`:
-
-```toml
-[target.nushell]
-default_base_url = "https://api.example.com"
-
-[target.nushell.package]
-name = "widgets_client"
-version = "1.0.0"
-
-[target.nushell.output]
-group_by_tag = false
-```
-
-```bash
-arvalez-cli generate-nushell --openapi openapi.json --config arvalez.toml --output-directory generated/nushell-client
-```
-
-Output contains:
-
-| File | Purpose |
-| --- | --- |
-| `mod.nu` | Re-exports commands and constructors |
-| `client.nu` | HTTP operation commands |
-| `models.nu` | `make-...` model constructors |
-| `README.md` | Generated module usage |
+## Install and use
 
 In a Nushell session or script started from the project directory:
 
@@ -97,12 +72,9 @@ Enum constructors, when present, validate against their declared choices. Inspec
 
 ## Nullable response constructors
 
-```toml
-[target.nushell.models]
-response_fields = "always_present"
-```
+Your library maintainer can select the `always_present` response policy at generation time. The following behavior applies when that policy is enabled.
 
-After regenerating, the example `Widget` constructor requires every property as a positional argument. Its signature follows the generated field order:
+With this policy, the example `Widget` constructor requires every property as a positional argument. Its signature follows the generated field order:
 
 ```nushell
 make-widget "abc" "Example" null false 0 []
@@ -124,13 +96,13 @@ try {
 }
 ```
 
-The target has no generated raw-response sibling, custom error-handler callback, shared HTTP-client object, or per-call options structure. A declared `Problem` model does not automatically become a structured exception. If you need detailed status/header handling, a timeout flag not exposed by the wrapper, or streaming behavior, use Nushell's HTTP command directly or add the required handling through templates. Check `help http get` in your installed Nushell for its options.
+The target has no generated raw-response sibling, custom error-handler callback, shared HTTP-client object, or per-call options structure. A declared `Problem` model does not automatically become a structured exception. If you need detailed status/header handling, a timeout flag not exposed by the wrapper, or raw HTTP body streaming, use Nushell's HTTP command directly or add the required handling through templates. Check `help http get` in your installed Nushell for its options.
 
 There is no automatic retry or rate-limit handling. Avoid retrying writes without understanding the server's idempotency contract.
 
 ## Tag grouping
 
-With `group_by_tag = true` in `[target.nushell.output]`, the example's first tag becomes a multiword command prefix:
+In a library generated with tag grouping, the example's first tag becomes a multiword command prefix:
 
 ```nushell
 widgets get-widget "abc"
@@ -141,21 +113,19 @@ Untagged operations remain unprefixed. Existing scripts using flat command names
 
 ## Pagination
 
-For the example API's zero-based pages and empty-page termination:
+When the library was generated with pagination configured (Arvalez 2.5.0+), use the generated helpers:
 
 ```nushell
-mut page = 0
-loop {
-    let items = (list-widgets --page $page --limit 50)
-    if ($items | is-empty) { break }
-    $items | each {|item| print $item.id }
-    $page = $page + 1
-}
+# Lazy page records, each containing an items list.
+list-widgets-paginator --limit 50 | first
+
+# Flat list of every widget.
+list-widgets-collect --limit 50
 ```
 
-Adapt this to cursor or link pagination if your API uses it. Generated commands serialize parameters; they do not interpret a service's pagination protocol.
+The paginator manages the configured starting page and termination rule. Page size is optional; the configured default applies when omitted, and exceeding the maximum fails before a request. Single-page methods remain available. See [using pagination](Pagination) for cancellation, errors, and all strategies. Retries and rate-limit handling remain application responsibilities.
 
-## Check scripts and customize output
+## Check scripts
 
 Load the generated module and inspect command signatures before running requests. Constructor checks can run without an API connection:
 
@@ -167,4 +137,4 @@ if $widget.name != "Example" { error make {msg: "Unexpected widget name"} }
 
 This example assumes the default policy; use the positional nullable example above after enabling `always_present`. For HTTP behavior, point `--base-url` at a local test server and verify the resulting records and error handling.
 
-Use `[target.nushell].template_dir` or `--template-dir` for selective customization. `partials/command.nu.tera` controls request commands, `partials/model_record.nu.tera` controls constructors, and `root/mod.nu.tera` controls exports. The current `dump-templates` command does not expose Nushell; inspect the bundled templates in `crates/arvalez-target-nushell/templates` instead. See [Template overrides](Templates).
+For template customization, see [generating Nushell libraries](Generating-Nushell).

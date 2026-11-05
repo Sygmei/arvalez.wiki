@@ -1,5 +1,7 @@
 # Template overrides
 
+[Generating libraries](Generating-libraries)
+
 Templates are bundled in the CLI. Override individual files without copying a complete target. To inspect the defaults:
 
 ```bash

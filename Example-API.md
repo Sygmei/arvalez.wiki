@@ -6,7 +6,7 @@ The language guides use the same Widgets API so you can generate and run their e
 curl -fsSL https://raw.githubusercontent.com/wiki/Sygmei/arvalez/Widgets.openapi.json -o openapi.json
 ```
 
-The examples were checked with Arvalez 2.4.0. This is a generation fixture, not a hosted service. Replace `https://api.example.com` with your service URL, or use the mock transports in the guides. No API token is included.
+The examples were checked with Arvalez 2.5.0. This is a generation fixture, not a hosted service. Replace `https://api.example.com` with your service URL, or use the mock transports in the guides. No API token is included.
 
 ## Operations
 
@@ -24,13 +24,19 @@ Each operation declares an optional `Authorization` header and a `404` response 
 
 For PATCH examples, omission means “leave the field unchanged,” while `nickname: null` means “clear the nickname.” This is an assumed server contract for the example, not behavior implemented by the generator.
 
-The example assumes page numbers start at zero and an empty page ends pagination. Adapt pagination to your API's actual contract, which may instead use tokens or links.
+The example assumes page numbers start at zero and an empty page ends pagination. The shared configuration implements that contract. Configure the actual contract when generating for another API.
 
 ## Configuration
 
-Use the target-specific `arvalez.toml` shown in each guide. Examples initially use `group_by_tag = false`; the tagging sections explain how names change after enabling grouping. `schema` is the default response policy. Enable `always_present` only when your server guarantees that every declared response field is included.
+Download the shared configuration (including pagination) or use the target settings in a [generation guide](Generating-libraries):
 
-To generate all standard targets at once, combine their target sections in one file:
+```bash
+curl -fsSL https://raw.githubusercontent.com/wiki/Sygmei/arvalez/Widgets.arvalez.toml -o arvalez.toml
+```
+
+The shared config sets `start_page = 0`, default size 50, maximum 100, `items_path = ""` for the root array, and `stop_on = "empty_page"`. Examples initially use `group_by_tag = false`; the tagging sections explain how names change after enabling grouping. `schema` is the default response policy. Enable `always_present` only when your server guarantees that every declared response field is included.
+
+To generate all standard targets at once, use the shared configuration:
 
 ```bash
 arvalez-cli generate --openapi openapi.json --config arvalez.toml --output-directory generated

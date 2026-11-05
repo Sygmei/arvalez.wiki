@@ -1,6 +1,8 @@
 # PythonMini
 
-PythonMini generates a small synchronous `httpx` client plus Pydantic models. Client methods return decoded JSON; they do not automatically validate response models. This guide uses the [Widgets example API](Example-API). Generated packages require Python 3.11+, Pydantic 2.7+, and httpx 0.27+.
+[Using generated libraries](Using-generated-libraries) · [Generate this library](Generating-PythonMini)
+
+PythonMini generates a small synchronous `httpx` client plus Pydantic models. Single-page client methods return decoded JSON without model validation. Pagination helpers return validated, typed items. This guide uses the [Widgets example API](Example-API). Generated packages require Python 3.11+, Pydantic 2.7+, and httpx 0.27+.
 
 ## When to use it
 
@@ -8,7 +10,7 @@ PythonMini generates a small synchronous `httpx` client plus Pydantic models. Cl
 | --- | --- | --- |
 | Sync client | Yes | Yes |
 | Async client | No | Yes |
-| Response models | Explicit `model_validate` | Decoded methods validate automatically |
+| Response models | Single page: explicit `model_validate`; pagination: automatic | Decoded methods validate automatically |
 | Per-call transport options | No dedicated options argument | `request_options` |
 | Raw HTTP response methods | No | Generated raw methods |
 | HTTP transport ownership | Client creates and closes it | Caller supplies and owns it |
@@ -16,26 +18,17 @@ PythonMini generates a small synchronous `httpx` client plus Pydantic models. Cl
 
 Use the standard target if you need typed decoded returns, async operations, raw status/header access, or richer body handling.
 
-## Generate and install
+## Install and use
 
-Create `arvalez.toml`:
-
-```toml
-[target.pythonmini.package]
-name = "widgets_mini"
-version = "1.0.0"
-```
+Install the package supplied by your library maintainer. For a local generated checkout:
 
 ```bash
-arvalez-cli generate-python-mini --openapi openapi.json --config arvalez.toml --output-directory generated/pythonmini
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ./generated/pythonmini
 ```
 
-The command and template-dump target are `python-mini`; the configuration key is `pythonmini`. The standalone version flag is `--version`, rather than `--output-version`. Use the appropriate virtual-environment activation command for your shell.
-
-Output consists of `pyproject.toml` and `src/widgets_mini/{__init__,client,models}.py`. The package exports `ApiClient` and the `models` module. PythonMini is not added to aggregate generation merely by adding its config section.
+Use the activation command appropriate to your shell. The examples import `widgets_mini`; use your library’s actual package name.
 
 ## Create a client and authenticate
 
@@ -109,37 +102,32 @@ except httpx.RequestError as error:
     print(f"Transport failed: {error}")
 ```
 
-Pydantic validation errors occur only when you subsequently validate the payload. Non-JSON or empty successful responses can fail JSON decoding: this client does not special-case HTTP 204, plain text, or binary responses. Use the standard Python target or your own transport code for APIs with those response shapes.
+Pydantic validation errors occur when you explicitly validate a single-page payload, or automatically when using pagination helpers. Non-JSON or empty successful responses can fail JSON decoding: this client does not special-case HTTP 204, plain text, or binary responses. Use the standard Python target or your own transport code for APIs with those response shapes.
 
-There are no generated raw-response methods, configurable error-handler callbacks, multipart serialization helpers, or streaming APIs. Declared error schemas are available as models, but HTTP exceptions do not automatically contain a validated error model.
+There are no generated raw-response methods, configurable error-handler callbacks, multipart serialization helpers, or raw HTTP body streaming APIs. Declared error schemas are available as models, but HTTP exceptions do not automatically contain a validated error model.
 
 ## Always-present response models
 
-```toml
-[target.pythonmini.models]
-response_fields = "always_present"
-```
+Your library maintainer can select the `always_present` response policy at generation time. The following behavior applies when that policy is enabled.
 
 For the example, validation of `Widget` now requires `id`, `name`, `nickname`, `active`, `count`, and `tags`. `nickname` accepts `None`; non-nullable fields do not. Affected fields no longer receive generated defaults. `WidgetPatch` keeps its request behavior.
 
-This affects model validation, not the JSON returned by the client. A server response missing `nickname` can still be returned as a dictionary, but `models.Widget.model_validate(payload)` will reject it. See [Response model policies](Response-model-policies) for per-model overrides and shared-type variants.
+This affects model validation, not the JSON returned by single-page methods. Pagination helpers validate their items automatically. A server response missing `nickname` can still be returned as a dictionary, but `models.Widget.model_validate(payload)` will reject it. See [Response model policies](Response-model-policies) for per-model overrides and shared-type variants.
 
 ## Pagination and grouping
 
-For the example's zero-based page contract:
+When the library was generated with pagination configured (Arvalez 2.5.0+), use the generated helpers:
 
 ```python
-page = 0
-while True:
-    items = client.list_widgets(page=page, limit=50)
-    if not items:
-        break
-    for item in items:
-        print(item["id"])
-    page += 1
+for page in client.list_widgets_paginator(limit=50):
+    for widget in page:
+        print(widget.id)  # Pydantic models, unlike single-page JSON returns
+items = client.list_widgets_collect(limit=50)
 ```
 
-PythonMini emits flat operation methods; its template does not create tag-group subclients. Do not assume the standard Python target's `client.widgets...` calling convention applies. Pagination, retries, and rate-limit handling remain application responsibilities.
+PythonMini keeps a flat synchronous client, including these helpers.
+
+The paginator manages the configured starting page and termination rule. Page size is optional; the configured default applies when omitted, and exceeding the maximum fails before a request. Single-page methods remain available. See [using pagination](Pagination) for cancellation, errors, and all strategies. Retries and rate-limit handling remain application responsibilities.
 
 ## Test using a mock transport
 
@@ -162,11 +150,6 @@ with ApiClient("https://api.example.com", transport=httpx.MockTransport(respond)
 
 The payload above uses the default schema policy. Add missing-field and explicit-null cases when validating `always_present` models. The mock runs through the real generated HTTP method without contacting a service.
 
-## Customize the output
+## Library generation
 
-```bash
-arvalez-cli dump-templates --target python-mini --output-directory templates/pythonmini
-arvalez-cli generate-python-mini --openapi openapi.json --config arvalez.toml --template-dir templates/pythonmini
-```
-
-Override only files you need. The client template is `root/src/{package_name}/client.py.tera`; models use `partials/model.py.tera`. Your overrides remain responsible for any behavior they replace. See [Template overrides](Templates) and [Configuration](Configuration).
+For configuration and template customization, see [generating PythonMini libraries](Generating-PythonMini).

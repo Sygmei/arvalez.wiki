@@ -1,25 +1,10 @@
 # TypeScript
 
+[Using generated libraries](Using-generated-libraries) · [Generate this library](Generating-TypeScript)
+
 Arvalez generates interfaces, named operation input types, and a `fetch` client. This guide uses the [Widgets example API](Example-API). The SDK performs HTTP and JSON handling; TypeScript interfaces do not validate arbitrary server responses at runtime.
 
-## Generate and integrate the package
-
-Create `arvalez.toml`:
-
-```toml
-[target.typescript.package]
-name = "@acme/widgets"
-version = "1.0.0"
-
-[target.typescript.output]
-group_by_tag = false
-```
-
-```bash
-arvalez-cli generate-typescript --openapi openapi.json --config arvalez.toml --output-directory generated/typescript-client
-```
-
-The generated package exports TypeScript source from `src/index.ts`. Models live in `src/models.ts`, operation inputs in `src/params.ts`, the client in `src/client.ts`, and HTTP helpers in `src/utils.ts`.
+## Install and use
 
 From a TypeScript application, install the local package with a path relative to that application:
 
@@ -138,12 +123,9 @@ Throw to stop decoded processing. Returning normally allows response parsing to 
 
 ## Response nullability and runtime validation
 
-Under `schema`, the example `Widget.nickname` is `nickname?: string | null`: it may be absent or explicitly null. Enable this only for an always-present response contract:
+Under `schema`, the example `Widget.nickname` is `nickname?: string | null`: it may be absent or explicitly null.
 
-```toml
-[target.typescript.models]
-response_fields = "always_present"
-```
+Your library maintainer can select the `always_present` response policy at generation time. The following behavior applies when that policy is enabled.
 
 `Widget.nickname` becomes `nickname: string | null`; `active`, `count`, and `tags` become required without gaining `null`. The request-only `WidgetPatch` remains optional as before. Shared schemas may produce response variants, which are exported with the other models.
 
@@ -151,17 +133,18 @@ Required interfaces do not reject a missing server property at runtime. Add your
 
 ## Tag grouping and pagination
 
-Enable `group_by_tag = true` under `[target.typescript.output]` to call the example operations through `client.widgets.getWidget(...)`. The first tag selects the group; untagged operations stay on the root client.
+For a library generated with tag grouping, call the example operations through `client.widgets.getWidget(...)`. The first tag selects the group; untagged operations stay on the root client.
 
-There is no generated paginator. For the example's page contract:
+When the library was generated with pagination configured (Arvalez 2.5.0+), use the generated helpers:
 
 ```ts
-for (let page = 0; ; page++) {
-  const items = await client.listWidgets({ page, limit: 50 });
-  if (items.length === 0) break;
-  for (const item of items) console.log(item.id);
+for await (const page of client.listWidgetsPaginator({ limit: 50 })) {
+  for (const widget of page) console.log(widget.id);
 }
+const items = await client.listWidgetsCollect({ limit: 50 });
 ```
+
+The paginator manages the configured starting page and termination rule. Page size is optional; the configured default applies when omitted, and exceeding the maximum fails before a request. Single-page methods remain available. See [using pagination](Pagination) for cancellation, errors, and all strategies. Retries and rate-limit handling remain application responsibilities.
 
 ## Test with an injected fetch
 
@@ -182,8 +165,6 @@ console.assert(calls[0] === 'https://api.example.com/widgets/abc');
 
 This fixture uses the default schema policy. Test HTTP errors, request bodies, and per-call overrides at the same boundary.
 
-## Customization and upgrades
+## Library generation
 
-Dump the bundled templates with `arvalez-cli dump-templates --target typescript`, then pass selected overrides through `--template-dir`. Package configuration is in `root/package.json.tera`; operation generation is in `partials/client_method.ts.tera`. Keep `src/index.ts` exports aligned with any added or suppressed files.
-
-See [Template overrides](Templates), [Response model policies](Response-model-policies), and the [Arvalez 2 migration guide](https://github.com/Sygmei/arvalez/blob/main/MIGRATION.md) for older positional operation calls.
+For configuration and template customization, see [generating TypeScript libraries](Generating-TypeScript).

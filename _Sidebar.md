@@ -1,26 +1,30 @@
-**Start here**
+[Home](Home)
 
-- [Home](Home)
+### Generate libraries
+
+- [Overview](Generating-libraries)
 - [Getting started](Getting-started)
-- [Language guides](Languages)
+- [Configuration](Configuration)
+- [Go](Generating-Go)
+- [TypeScript](Generating-TypeScript)
+- [Python](Generating-Python)
+- [PythonMini](Generating-PythonMini)
+- [Nushell](Generating-Nushell)
+- [Terraform-adapters](Generating-Terraform-adapters)
+- [Pagination configuration](Pagination-configuration)
+- [Response model policies](Response-model-policies)
+- [Templates](Templates)
+- [Development and releases](Development)
 - [Example API](Example-API)
 
-**By language**
+### Use generated libraries
 
+- [Overview](Using-generated-libraries)
 - [Go](Go)
 - [TypeScript](TypeScript)
 - [Python](Python)
 - [PythonMini](PythonMini)
 - [Nushell](Nushell)
-
-**Go integrations**
-
 - [Terraform adapters](Terraform-adapters)
-
-**Shared reference**
-
-- [Configuration](Configuration)
-- [Response model policies](Response-model-policies)
-- [Templates](Templates)
-- [Development](Development)
-- [Migration guide](https://github.com/Sygmei/arvalez/blob/main/MIGRATION.md)
+- [Pagination](Pagination)
+- [Language comparison](Languages)

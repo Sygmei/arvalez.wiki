@@ -30,20 +30,9 @@ See [Configuration](Configuration) for package names, Go module paths, grouping,
 
 To run from a source checkout, replace `arvalez-cli` with `cargo run -p arvalez-cli --`.
 
-## Named operation inputs
+## Choose your language
 
-TypeScript operations accept named input objects; Go operations accept input structs:
-
-```ts
-await client.getWidget({ widgetId: 'abc', page: 0 });
-```
-
-```go
-params := (&sdk.GetWidgetParams{WidgetID: "abc"}).WithPage(0)
-widget, err := client.GetWidget(ctx, params)
-```
-
-Go optional setters preserve explicit zero values. Transport settings remain separate from API inputs. With the default schema policy, nullable model fields support `WithXNull()` and optional fields support `WithoutX()`. [Response model policies](Response-model-policies) can simplify always-present response fields. Python calling conventions are unchanged.
+See [Language guides](Languages) for target-specific configuration and client examples: [Go](Go), [TypeScript](TypeScript), [Python](Python), [PythonMini](PythonMini), and [Nushell](Nushell). [Terraform adapters](Terraform-adapters) integrate a Go SDK with Terraform Plugin Framework.
 
 When upgrading older generated clients, follow the [Arvalez 2 migration guide](https://github.com/Sygmei/arvalez/blob/main/MIGRATION.md).
 

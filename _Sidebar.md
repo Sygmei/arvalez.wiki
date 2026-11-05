@@ -3,6 +3,7 @@
 - [Home](Home)
 - [Getting started](Getting-started)
 - [Language guides](Languages)
+- [Example API](Example-API)
 
 **By language**
 

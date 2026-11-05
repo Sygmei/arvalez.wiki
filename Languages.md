@@ -18,4 +18,10 @@ Choose your target for generation commands, configuration, and client usage.
 
 `generate` includes Go, TypeScript, Python, and Nushell by default. Terraform is opt-in; PythonMini uses `generate-python-mini` separately.
 
-All language targets support [configuration inheritance](Configuration), [response model policies](Response-model-policies), and [template overrides](Templates). Examples in the language guides assume an ungrouped `get_widget` operation with a required `widget_id` path parameter and an optional `page` query parameter. Use your generated operation and field names; tag grouping can change where operations are exposed.
+All language targets support [configuration inheritance](Configuration), [response model policies](Response-model-policies), and [template overrides](Templates).
+
+## Run the examples
+
+Download the [Widgets example API](Example-API), then follow a language guide from generation through authentication, requests, errors, nullability, pagination, and testing. Each guide documents the target's actual limitations as well as its supported features. Examples start with tag grouping disabled and the default `schema` response policy; the relevant sections explain how opting in changes the generated API.
+
+The [example specification](https://raw.githubusercontent.com/wiki/Sygmei/arvalez/Widgets.openapi.json) is a fixture, not a hosted API. Mock-transport examples run without a live service.

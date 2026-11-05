@@ -5,7 +5,8 @@ Arvalez generates clients from OpenAPI using a shared typed intermediate represe
 ## Start here
 
 - [Getting started](Getting-started): installation, generation, and Docker.
-- [Language guides](Languages): choose a target and learn its client conventions.
+- [Language guides](Languages): setup, authentication, requests, errors, models, and testing.
+- [Example API](Example-API): download the specification used throughout the guides.
 
 ## By language
 
